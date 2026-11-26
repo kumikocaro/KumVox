@@ -57,15 +57,19 @@ jobs:
   macos:
     name: macOS universal
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v5
 
+      - name: Install Ninja
+        run: command -v ninja || brew install ninja
+
       - name: Configure (universal arm64 + x86_64)
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DKUMVOX_UNIVERSAL=ON -DKUMVOX_COPY_AFTER_BUILD=OFF
+        # Ninja: with Makefiles, "--parallel" without a number runs unlimited jobs and starves the runner.
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKUMVOX_UNIVERSAL=ON -DKUMVOX_COPY_AFTER_BUILD=OFF
 
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
