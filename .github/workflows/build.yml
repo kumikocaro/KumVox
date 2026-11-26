@@ -44,19 +44,19 @@ jobs:
           & $iscc /DAppVersion=$version /DBuildDir="$PWD\build-win\KumVox_artefacts\Release" installer\KumVox.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: KumVox-Windows-Installer
           path: dist/*.exe
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: KumVox-Windows-VST3
           path: build-win/KumVox_artefacts/Release/VST3/
 
   macos:
     name: macOS universal
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
@@ -75,7 +75,7 @@ jobs:
           installer/macos/build_pkg.sh build
           cp installer/macos/LEEME-Mac.txt dist/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: KumVox-macOS-Installer
           path: |
@@ -90,7 +90,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           pattern: KumVox-*-Installer
           merge-multiple: true
