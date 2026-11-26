@@ -1,0 +1,37 @@
+KumVox para Mac - cómo instalarlo
+=================================
+
+Funciona en cualquier Mac con Apple Silicon (M1 a M4) o Intel, con macOS 12 Monterey o posterior.
+
+
+1. ABRIR EL INSTALADOR (la primera vez macOS lo bloquea)
+--------------------------------------------------------
+Esta versión no está notarizada por Apple, así que al hacer doble clic macOS dice
+que "no se puede abrir porque Apple no puede verificar...". Es normal:
+
+  a) Hacé CLIC DERECHO (o Control + clic) sobre KumVox-...pkg y elegí "Abrir".
+     En el aviso, volvé a pulsar "Abrir".
+
+  b) Si no aparece el botón "Abrir": Ajustes del Sistema > Privacidad y seguridad,
+     bajá hasta "Seguridad" y pulsá "Abrir igualmente" junto a KumVox.
+
+El instalador pide la contraseña del Mac porque instala en las carpetas de plugins del sistema.
+
+
+2. QUÉ SE INSTALA
+-----------------
+  - VST3        -> /Library/Audio/Plug-Ins/VST3/KumVox.vst3
+  - Audio Unit  -> /Library/Audio/Plug-Ins/Components/KumVox.component   (Logic Pro, GarageBand)
+  - Aplicación  -> Aplicaciones/KumVox   (sin DAW, directo desde la interfaz de audio)
+
+
+3. PRIMEROS PASOS
+-----------------
+  - Elegí la tonalidad y la escala en la pestaña VOZ (o "A mano" para marcar las notas).
+  - Registro: elegí el de tu voz (con voz grave, "Bajo").
+  - Retune en 0 = efecto robot duro; más alto = corrección natural.
+  - Para monitorear en vivo: latencia "En vivo" y buffer de la placa en 64 o 128.
+  - Presets de referencia en Documentos/KumVox/Presets/Referencia.
+
+
+Desinstalar: borrá los tres elementos del punto 2.

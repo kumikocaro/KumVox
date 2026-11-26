@@ -1,0 +1,116 @@
+name: Build
+
+# Compila KumVox en la nube: Windows x64 (VST3 + Standalone + instalador .exe) y
+# macOS universal (VST3 + AU + Standalone, instalador .pkg). Los resultados quedan
+# en Actions -> el run -> "Artifacts". Con un tag v* se publica además un Release.
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure
+        run: cmake -S . -B build-win -A x64
+
+      - name: Build
+        run: cmake --build build-win --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build-win -C Release --output-on-failure
+
+      - name: Check ASIO support
+        shell: pwsh
+        run: |
+          $exe = "build-win\KumVox_artefacts\Release\Standalone\KumVox.exe"
+          $text = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($exe))
+          if (-not $text.Contains("ASIO DirectX Full Duplex")) { Write-Error "KumVox.exe was built without ASIO"; exit 1 }
+          Write-Host "ASIO support present in KumVox.exe"
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $version = (Select-String -Path CMakeLists.txt -Pattern 'project\(KumVox VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          & $iscc /DAppVersion=$version /DBuildDir="$PWD\build-win\KumVox_artefacts\Release" installer\KumVox.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KumVox-Windows-Installer
+          path: dist/*.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KumVox-Windows-VST3
+          path: build-win/KumVox_artefacts/Release/VST3/
+
+  macos:
+    name: macOS universal
+    runs-on: macos-14
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure (universal arm64 + x86_64)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DKUMVOX_UNIVERSAL=ON -DKUMVOX_COPY_AFTER_BUILD=OFF
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Installer (.pkg)
+        run: |
+          installer/macos/build_pkg.sh build
+          cp installer/macos/LEEME-Mac.txt dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KumVox-macOS-Installer
+          path: |
+            dist/*.pkg
+            dist/LEEME-Mac.txt
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ windows, macos ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: KumVox-*-Installer
+          merge-multiple: true
+          path: dist
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" \
+            --title "KumVox ${GITHUB_REF_NAME#v} (prueba)" --notes-file - <<'NOTES'
+          Primera versión de prueba de KumVox: autotune en tiempo real y efectos de voz.
+
+          ## Descargas
+
+          - **Windows 10/11 (64 bits):** `KumVox-…-Windows-x64-Setup.exe` (VST3 + aplicación, con ASIO).
+          - **Mac (Apple Silicon e Intel, macOS 12+):** `KumVox-…-macOS-Universal.pkg` (VST3 + AU + aplicación).
+
+          ## Para tener en cuenta
+
+          - **Instaladores sin firmar:** el sistema avisa al abrirlos. En Mac seguí `LEEME-Mac.txt`; en Windows, "Más información" → "Ejecutar de todas formas".
+          - **Monitoreo en vivo:** usá latencia "En vivo" y el buffer de la placa en 64 o 128.
+          NOTES
